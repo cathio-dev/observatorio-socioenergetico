@@ -20,6 +20,15 @@ npm run dev
 
 Para carregar dados no Supabase, execute `supabase/schema.sql` no SQL Editor, configure as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, depois siga `etl/README.md`. O relatório analítico, o relatório de qualidade e o roteiro de apresentação estão em `docs/`.
 
+
+## Validação de qualidade dos dados
+
+Para validar metadados, dimensões, classificação, unicidade, fórmulas derivadas e escala geográfica do snapshot (`src/data/seed.json`), execute:
+
+```bash
+npm run validate:data
+```
+
 ## Dados e método
 
 O recorte inicial é o Censo Demográfico 2022 agregado por bairro. As variáveis `v0001` e `v0002` são identificadas conforme o dicionário oficial do IBGE guardado em `docs/fontes-e-indicadores.md`. Variáveis ainda sem validação no dicionário não aparecem como métricas publicadas.
