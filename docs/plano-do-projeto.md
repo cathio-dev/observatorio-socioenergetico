@@ -39,14 +39,15 @@ Integrar dados públicos do IBGE, IPEA e EPE para descrever Beiru / Tancredo Nev
 - Quais informações domiciliares adicionais seriam necessárias para medir vulnerabilidade energética diretamente?
 - Que intervenções podem ser priorizadas com evidências proporcionais à escala dos dados?
 
-## Backlog a concluir com dados e contas do grupo
+## Backlog de entrega e verificação
 
-- [ ] Confirmar se o professor aceita Censo 2022 para os bairros e IVS IPEA histórico de Salvador como contextualização.
-- [ ] Revisar se outras variáveis censitárias, como escolaridade, acrescentam valor sem ampliar demais o escopo.
-- [ ] Criar projeto Supabase na conta do grupo, executar `supabase/schema.sql`, preencher variáveis e importar o snapshot.
-- [ ] Criar repositório remoto na conta do integrante responsável e enviar branches.
-- [ ] Configurar Vercel e variáveis públicas do Supabase (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
-- [ ] Fazer revisão pelos quatro integrantes, capturar evidências reais de colaboração e ensaiar a apresentação.
+- [x] Validar o recorte Censo 2022 para os bairros, IVS IPEA histórico de Salvador (2000/2010) e EPE Bahia (2011–2025) sem extrapolação entre escalas.
+- [x] Implementar pipeline ETL reproduzível (`etl/prepare_census.py`), validador de snapshot (`npm run validate:data`) e CI no GitHub Actions.
+- [x] Criar schema PostgreSQL/Supabase (`supabase/schema.sql`) com RLS, view `dashboard_observations` e script de carga (`etl/load_supabase.mjs`).
+- [x] Publicar repositório no GitHub (`cathio-dev/observatorio-socioenergetico`) com fluxo `main`, `develop`, `feature/*` e pull requests revisados.
+- [x] Entregar as 5 telas obrigatórias do dashboard (incluindo seleção de bairro, rendimento/infraestrutura na Visão Geral e dicionário de indicadores na Metodologia) e o relatório analítico com as 8 respostas obrigatórias.
+- [ ] Confirmar carga sincronizada no projeto Supabase e publicar URL final na Vercel com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- [ ] Ensaiar a apresentação final seguindo `docs/roteiro-apresentacao.md`.
 
 ## Critério metodológico
 
