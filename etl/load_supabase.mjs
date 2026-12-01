@@ -5,6 +5,16 @@ const url = process.env.SUPABASE_URL
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 if (!url || !serviceKey) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the local environment.')
 
+const VALID_DIMENSIONS = new Set([
+  'demográfica',
+  'econômica',
+  'social',
+  'habitacional',
+  'urbana',
+  'energética',
+  'socioenergética',
+])
+
 const dataset = JSON.parse(await readFile(new URL('../src/data/seed.json', import.meta.url), 'utf8'))
 const client = createClient(url, serviceKey, { auth: { persistSession: false } })
 const sourceCodes = new Map()
@@ -12,18 +22,36 @@ const indicatorRows = new Map()
 const observationRows = []
 
 for (const observation of dataset.observations) {
+  if (!VALID_DIMENSIONS.has(observation.dimension)) {
+    throw new Error(`Invalid or missing dimension "${observation.dimension}" for indicator "${observation.indicator_code}".`)
+  }
   const sourceCode = observation.source_code
-  sourceCodes.set(sourceCode, { code: sourceCode, institution: observation.source.split(' - ')[0], title: observation.source.split(' - ').slice(1).join(' - '), url: observation.source_url })
-  const dimension = observation.indicator_code.startsWith('electricity') ? 'energética' : observation.indicator_code.startsWith('income_') ? 'econômica' : observation.indicator_code.startsWith('urban_') ? 'urbana' : observation.indicator_code.includes('dwelling') || observation.indicator_code.includes('residents_per') || observation.indicator_code.includes('water_') || observation.indicator_code.includes('sewer_') || observation.indicator_code.includes('waste_') ? 'habitacional' : 'demográfica'
+  sourceCodes.set(sourceCode, {
+    code: sourceCode,
+    institution: observation.source.split(' - ')[0],
+    title: observation.source.split(' - ').slice(1).join(' - '),
+    url: observation.source_url,
+  })
   indicatorRows.set(observation.indicator_code, {
-    code: observation.indicator_code, name: observation.indicator_name, unit: observation.unit, dimension,
-    description: observation.definition, classification: observation.classification,
-    formula: observation.classification === 'derivado' ? observation.definition : null, limitations: observation.limitations,
+    code: observation.indicator_code,
+    name: observation.indicator_name,
+    unit: observation.unit,
+    dimension: observation.dimension,
+    description: observation.definition,
+    classification: observation.classification,
+    formula: observation.classification === 'derivado' ? observation.definition : null,
+    limitations: observation.limitations,
   })
   observationRows.push({
-    territory_code: observation.territory_code, indicator_code: observation.indicator_code, source_code: sourceCode,
-    year: observation.year, value: observation.value, classification: observation.classification,
-    definition: observation.definition, geography: observation.geography, limitations: observation.limitations,
+    territory_code: observation.territory_code,
+    indicator_code: observation.indicator_code,
+    source_code: sourceCode,
+    year: observation.year,
+    value: observation.value,
+    classification: observation.classification,
+    definition: observation.definition,
+    geography: observation.geography,
+    limitations: observation.limitations,
   })
 }
 

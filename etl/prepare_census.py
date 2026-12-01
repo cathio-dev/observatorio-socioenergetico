@@ -32,6 +32,47 @@ TARGETS = {
     "2927408018": "Beiru / Tancredo Neves",
     "2927408117": "Pernambués",
 }
+VALID_DIMENSIONS = {
+    "demográfica",
+    "econômica",
+    "social",
+    "habitacional",
+    "urbana",
+    "energética",
+    "socioenergética",
+}
+INDICATOR_DIMENSIONS: dict[str, str] = {
+    "population": "demográfica",
+    "dwellings_total": "demográfica",
+    "dwellings_occupied": "habitacional",
+    "dwellings_occasional": "habitacional",
+    "dwellings_vacant": "habitacional",
+    "residents_per_occupied_dwelling": "demográfica",
+    "population_density": "demográfica",
+    "water_network_share": "habitacional",
+    "sewer_network_share": "habitacional",
+    "waste_collection_share": "habitacional",
+    "without_bathroom_share": "habitacional",
+    "income_average": "econômica",
+    "income_median": "econômica",
+    "urban_paved_share": "urbana",
+    "urban_lighting_share": "urbana",
+    "urban_sidewalk_share": "urbana",
+    "urban_no_trees_share": "urbana",
+    "electricity_residential_consumption": "energética",
+    "electricity_residential_consumers": "energética",
+    "ivs": "social",
+    "ivs_income_work": "social",
+    "ivs_human_capital": "social",
+    "ivs_urban_infrastructure": "social",
+}
+
+
+def get_dimension(indicator_code: str) -> str:
+    dimension = INDICATOR_DIMENSIONS.get(indicator_code)
+    if dimension not in VALID_DIMENSIONS:
+        raise ValueError(f"Unmapped or invalid dimension for indicator: {indicator_code}")
+    return dimension
 
 
 def download(url: str, destination: Path) -> None:
@@ -99,7 +140,7 @@ def main() -> None:
         for key, label, unit, column, definition in indicators:
             observations.append({
                 "territory_code": code, "indicator_code": key, "indicator_name": label,
-                "unit": unit, "year": 2022, "value": parse_br_number(row[column]),
+                "unit": unit, "dimension": get_dimension(key), "year": 2022, "value": parse_br_number(row[column]),
                 "source_code": "ibge_censo_bairro_basico_2022",
                 "source": "IBGE - Censo Demográfico 2022, agregados por bairro",
                 "source_url": SOURCES["basic"], "classification": "observado",
@@ -109,7 +150,7 @@ def main() -> None:
         pop = next(o["value"] for o in observations if o["territory_code"] == t["code"] and o["indicator_code"] == "population")
         observations.append({
             "territory_code": t["code"], "indicator_code": "population_density", "indicator_name": "Densidade populacional",
-            "unit": "pessoas/km²", "year": 2022, "value": round(pop / t["area_km2"], 1),
+            "unit": "pessoas/km²", "dimension": get_dimension("population_density"), "year": 2022, "value": round(pop / t["area_km2"], 1),
             "source_code": "ibge_censo_bairro_basico_2022",
             "source": "IBGE - Censo Demográfico 2022, agregados por bairro",
             "source_url": SOURCES["basic"], "classification": "derivado",
@@ -129,7 +170,7 @@ def main() -> None:
             denominator = parse_br_number(tables["dwellings1"][territory_code][denominator_col])
             observations.append({
                 "territory_code": territory_code, "indicator_code": code, "indicator_name": label,
-                "unit": unit, "year": 2022, "value": round(numerator / denominator * 100, 2) if denominator else 0,
+                "unit": unit, "dimension": get_dimension(code), "year": 2022, "value": round(numerator / denominator * 100, 2) if denominator else 0,
                 "source_code": "ibge_censo_caracteristicas_domicilios_2022",
                 "source": "IBGE - Censo Demográfico 2022, características dos domicílios",
                 "source_url": SOURCES[table_name], "classification": "derivado",
@@ -146,7 +187,7 @@ def main() -> None:
             row = tables["income"][territory_code]
             observations.append({
                 "territory_code": territory_code, "indicator_code": code, "indicator_name": label,
-                "unit": unit, "year": 2022, "value": parse_br_number(row[column]),
+                "unit": unit, "dimension": get_dimension(code), "year": 2022, "value": parse_br_number(row[column]),
                 "source_code": "ibge_censo_rendimento_responsavel_2022",
                 "source": "IBGE - Censo Demográfico 2022, rendimento do responsável",
                 "source_url": SOURCES["income"], "classification": "observado",
@@ -167,7 +208,7 @@ def main() -> None:
             numerator = parse_br_number(row[yes_col])
             observations.append({
                 "territory_code": territory_code, "indicator_code": code, "indicator_name": label,
-                "unit": "%", "year": 2022, "value": round(numerator / denominator * 100, 2) if denominator else 0,
+                "unit": "%", "dimension": get_dimension(code), "year": 2022, "value": round(numerator / denominator * 100, 2) if denominator else 0,
                 "source_code": "ibge_censo_entorno_domicilios_2022",
                 "source": "IBGE - Censo Demográfico 2022, características urbanísticas do entorno",
                 "source_url": SOURCES["urban"], "classification": "derivado",
@@ -190,7 +231,7 @@ def main() -> None:
         for year, value in zip(years, row[2:17]):
             observations.append({
                 "territory_code": "BA", "indicator_code": code, "indicator_name": label,
-                "unit": unit, "year": year, "value": float(value),
+                "unit": unit, "dimension": get_dimension(code), "year": year, "value": float(value),
                 "source_code": "epe_anuario_2026",
                 "source": "EPE - Anuário Estatístico de Energia Elétrica 2026, tabela 4.17",
                 "source_url": SOURCES["epe"], "classification": "observado",
@@ -220,7 +261,7 @@ def main() -> None:
         for year, row in ipea_by_year.items():
             observations.append({
                 "territory_code": "2927408", "indicator_code": code, "indicator_name": label,
-                "unit": "índice (0–1)", "year": year, "value": float(row[column]),
+                "unit": "índice (0–1)", "dimension": get_dimension(code), "year": year, "value": float(row[column]),
                 "source_code": "ipea_ivs_municipal",
                 "source": "IPEA - Atlas da Vulnerabilidade Social, Base IVS Municipal",
                 "source_url": SOURCES["ipea"], "classification": "observado",

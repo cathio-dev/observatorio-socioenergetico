@@ -1,6 +1,15 @@
 import seed from '../data/seed.json'
 import { createClient } from '@supabase/supabase-js'
 
+export type Dimension =
+  | 'demográfica'
+  | 'econômica'
+  | 'social'
+  | 'habitacional'
+  | 'urbana'
+  | 'energética'
+  | 'socioenergética'
+
 export type Territory = { code: string; name: string; parent: string; geography_level: string; area_km2?: number }
 
 export type Observation = {
@@ -8,7 +17,7 @@ export type Observation = {
   indicator_code: string;
   indicator_name: string;
   unit: string;
-  dimension: string;
+  dimension: Dimension;
   year: number;
   value: number;
   source_code: string;
