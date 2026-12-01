@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "validate:data": "node etl/validate_snapshot.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },
