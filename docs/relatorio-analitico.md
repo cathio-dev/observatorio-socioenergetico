@@ -1,8 +1,8 @@
-# Relatório analítico — versão inicial
+# Relatório analítico — versão consolidada
 
 **Observatório de Vulnerabilidade Socioenergética de Salvador**  
-**Recorte principal:** Beiru / Tancredo Neves e Pernambués  
-**Referência principal:** Censo Demográfico 2022
+**Recorte principal:** Beiru / Tancredo Neves (`2927408018`) e Pernambués (`2927408117`)  
+**Referência principal:** Censo Demográfico 2022 (IBGE), complementado por IVS Municipal (IPEA, 2000/2010) e Anuário Estatístico de Energia Elétrica (EPE, Bahia, 2011–2025)
 
 ## Síntese
 
@@ -35,6 +35,32 @@ Os percentuais de água, esgoto, coleta e ausência de banheiro usam como denomi
 
 - **EPE, Bahia:** o consumo residencial observado foi 5.367,10 GWh em 2011 e 8.048,81 GWh em 2025. A série sobe 50,0% entre esses anos, com oscilação no percurso e queda de 1,4% de 2024 para 2025. São valores estaduais, não dos bairros.
 - **IPEA, Salvador município:** o IVS geral publicado foi 0,449 em 2000 e 0,350 em 2010. As dimensões também recuaram nesse intervalo. É uma referência histórica de escala municipal e não mede Beiru / TN ou Pernambués no Censo 2022.
+
+## Respostas ao desafio analítico obrigatório
+
+1. **Qual é o perfil demográfico de Beiru / Tancredo Neves e Pernambués?**  
+   No Censo 2022 (IBGE), Beiru / Tancredo Neves soma **38.329 moradores** em **1,636 km²**, enquanto Pernambués registra **52.564 moradores** em **3,207 km²** (37,1% mais habitantes). Apesar de menos populoso, Beiru / Tancredo Neves apresenta densidade média **42,9% maior** (**23.426** vs. **16.388 pessoas/km²**). A média de moradores por domicílio ocupado é próxima nos dois bairros (**2,5** vs. **2,4**).
+
+2. **Como se distribuem os indicadores de rendimento?**  
+   O rendimento nominal médio mensal do responsável com rendimento em 2022 é de **R$ 2.035,87** em Beiru / Tancredo Neves e **R$ 2.316,25** em Pernambués (diferença de R$ 280,38). Já o rendimento **mediano** é idêntico nos dois territórios: **R$ 1.212,00** (equivalente ao salário mínimo vigente em 2022), indicando concentração de responsáveis em faixas de menor renda em ambos os bairros. Ressalva: não representa renda per capita nem inclui responsáveis sem rendimento.
+
+3. **Quais condições habitacionais podem representar vulnerabilidade?**  
+   Os agregados censitários mostram alta cobertura nominal de água pela rede geral (**99,82%** e **99,74%**), esgoto na rede geral/pluvial (**97,98%** e **98,45%**) e coleta de lixo (**97,33%** e **95,44%**), além de 0,00% na categoria sem banheiro/sanitário. A potencial vulnerabilidade habitacional aparece principalmente na **alta densidade populacional** (sobretudo em Beiru / Tancredo Neves) e na ausência de dados censitários sobre qualidade construtiva, ventilação, irregularidade do abastecimento ou desigualdades internas por setor censitário.
+
+4. **Quais diferenças existem na infraestrutura urbana?**  
+   Pavimentação e iluminação pública na face do domicílio superam 96% nos dois bairros (iluminação pública: **96,51%** em Beiru / TN e **98,51%** em Pernambués). Os principais gargalos estão na **baixa presença de calçadas** (**39,46%** e **38,57%**) e na **alta proporção de faces sem árvores** — **74,37%** em Beiru / Tancredo Neves contra **65,07%** em Pernambués (diferença de **9,3 pontos percentuais**), apontando menor sombreamento urbano sobretudo em Beiru / Tancredo Neves.
+
+5. **Quais indicadores permitem discutir riscos de vulnerabilidade energética?**  
+   Nenhum indicador publicado no Censo 2022 mede pobreza energética diretamente, mas a combinação de **rendimento mediano próximo a 1 salário mínimo** (`income_median`), **alta densidade urbana** (`population_density`), **baixa arborização de entorno** (`urban_no_trees_share`) e **cobertura de iluminação pública** (`urban_lighting_share`) permite levantar hipóteses fundamentadas sobre exposição ao calor urbano e possível pressão orçamentária para climatização e serviços elétricos — sempre classificados como sinais indiretos, nunca como diagnóstico conclusivo.
+
+6. **Como os dados energéticos da Bahia contextualizam os territórios?**  
+   Segundo a EPE (Tabela 4.17, Anuário 2026), o consumo residencial de eletricidade na Bahia cresceu **50,0%** entre 2011 (**5.367,10 GWh**) e 2025 (**8.048,81 GWh**), acompanhando a expansão da base de consumidores residenciais no estado. Essa série oferece o pano de fundo macroeconômico e de demanda elétrica estadual, sem jamais ser desagregada ou atribuída aos dois bairros. Complementarmente, o IVS municipal de Salvador (IPEA) caiu de **0,449** (2000) para **0,350** (2010), servindo apenas como referência histórica municipal.
+
+7. **Que informações adicionais seriam necessárias para medir vulnerabilidade energética familiar diretamente?**  
+   Seriam necessários microdados ou pesquisa domiciliar específica contemplando: comprometimento da renda familiar com a conta de energia elétrica; inadimplência, cortes e frequência/duração de interrupções no fornecimento; posse e eficiência energética de eletrodomésticos; condições térmicas internas e ventilação das moradias; acesso à Tarifa Social de Energia Elétrica (TSEE); e estratégias de restrição forçada de consumo.
+
+8. **Que intervenções poderiam ser priorizadas, considerando evidências e limitações?**  
+   Com base estritamente no que os dados sustentam, as ações prioritárias de menor risco metodológico incluem: (a) **levantamento domiciliar e por setor censitário** para localizar bolsões intrabairro de maior vulnerabilidade; (b) **arborização urbana e requalificação de calçadas**, priorizando microáreas de Beiru / Tancredo Neves e Pernambués com maior déficit de cobertura vegetal (65% a 74% sem árvores); e (c) **busca ativa para inscrição na Tarifa Social e programas de eficiência energética** (troca de geladeiras e lâmpadas), condicionados à validação prévia das condições reais das famílias em campo.
 
 ## O que é possível concluir
 

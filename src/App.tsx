@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart,
 import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet'
 import { geoJSON as leafletGeoJSON } from 'leaflet'
 import type { FeatureCollection } from 'geojson'
-import { Activity, BookOpen, ChevronDown, CircleHelp, Database, FileText, Gauge, House, Layers3, Map as MapIcon, MapPinned, Menu, UsersRound, Zap } from 'lucide-react'
+import { Activity, BookOpen, ChevronDown, CircleHelp, Database, FileText, House, Layers3, Lightbulb, Map as MapIcon, MapPinned, Menu, UsersRound, Wallet, Zap } from 'lucide-react'
 import { loadData, neighborhoodCodes, type AppData, type Observation } from './lib/data'
 import { formatDifference, formatMeasure, isShare, relativeDifference, valueFor } from './lib/format'
 import boundaries from './data/bairros.geojson?raw'
@@ -61,7 +61,7 @@ function ChartCard({ title, eyebrow, children, note }: { title: string; eyebrow:
 }
 
 /** Barras dos dois bairros, sempre na mesma ordem e cor, com rótulo de valor visível (sem depender de hover). */
-function CompareBars({ rows, title, compact = false }: { rows: Observation[]; title: string; compact?: boolean }) {
+function CompareBars({ rows, title, compact = false, highlightCode }: { rows: Observation[]; title: string; compact?: boolean; highlightCode?: string }) {
   const unit = rows[0]?.unit ?? ''
   const data = neighborhoodCodes.map((code) => ({ code, name: shortNames[code], value: valueFor(rows, code) }))
   const summary = data.map((d) => `${names[d.code]}: ${formatMeasure(d.value, unit, true)}`).join('; ')
@@ -74,7 +74,7 @@ function CompareBars({ rows, title, compact = false }: { rows: Observation[]; ti
         <YAxis hide domain={[0, isShare(unit) ? 100 : 'auto']}/>
         <Tooltip formatter={(v) => [formatMeasure(Number(v), unit, true), 'Valor']} contentStyle={tooltipStyle} cursor={{ fill: '#f2f4ef' }}/>
         <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={54} isAnimationActive={false}>
-          {data.map((d) => <Cell key={d.code} fill={colors[d.code]}/>)}
+          {data.map((d) => <Cell key={d.code} fill={colors[d.code]} fillOpacity={highlightCode && highlightCode !== d.code ? 0.28 : 1}/>)}
           <LabelList dataKey="value" position="top" formatter={(v: number) => formatMeasure(v, unit)} style={{ fill: '#34463b', fontSize: 11, fontWeight: 600 }}/>
         </Bar>
       </BarChart>
@@ -99,9 +99,11 @@ function App() {
   const [data, setData] = useState<AppData | null>(null)
   const [loadError, setLoadError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [overviewTerritory, setOverviewTerritory] = useState<'all' | '2927408018' | '2927408117'>('all')
   const [mapMetric, setMapMetric] = useState('population_density')
   const [compareMetric, setCompareMetric] = useState('population')
   const [energyYear, setEnergyYear] = useState<number | null>(null)
+  const [dictDimension, setDictDimension] = useState('all')
 
   const setPage = (next: Page) => {
     setPageState(next)
@@ -130,13 +132,64 @@ function App() {
   const dwellings = observationsFor(d, 'dwellings_total', latestYear)
   const density = observationsFor(d, 'population_density', latestYear)
   const residents = observationsFor(d, 'residents_per_occupied_dwelling', latestYear)
+  const incomeAvg = observationsFor(d, 'income_average', latestYear)
+  const incomeMed = observationsFor(d, 'income_median', latestYear)
+  const waterNet = observationsFor(d, 'water_network_share', latestYear)
+  const sewerNet = observationsFor(d, 'sewer_network_share', latestYear)
+  const urbanLight = observationsFor(d, 'urban_lighting_share', latestYear)
+  const urbanNoTrees = observationsFor(d, 'urban_no_trees_share', latestYear)
   const sum = (rows: Observation[]) => rows.length ? rows.reduce((total, row) => total + row.value, 0) : null
   const totalPopulation = sum(population)
   const totalDwellings = sum(dwellings)
   const densest = [...density].sort((a, b) => b.value - a.value)[0]
   const popBeiru = valueFor(population, neighborhoodCodes[0])
   const popPern = valueFor(population, neighborhoodCodes[1])
-  const popLarger = popBeiru !== null && popPern !== null ? (popPern >= popBeiru ? neighborhoodCodes[1] : neighborhoodCodes[0]) : null
+  const selectedCode = overviewTerritory === 'all' ? undefined : overviewTerritory
+  const ovPop = selectedCode ? valueFor(population, selectedCode) : totalPopulation
+  const ovDwell = selectedCode ? valueFor(dwellings, selectedCode) : totalDwellings
+  const ovDens = selectedCode ? valueFor(density, selectedCode) : (densest?.value ?? null)
+  const ovRes = selectedCode ? valueFor(residents, selectedCode) : null
+  const ovIncomeBeiru = valueFor(incomeAvg, neighborhoodCodes[0])
+  const ovIncomePern = valueFor(incomeAvg, neighborhoodCodes[1])
+  const ovIncomeSelected = selectedCode ? valueFor(incomeAvg, selectedCode) : null
+  const ovMedianSelected = selectedCode ? valueFor(incomeMed, selectedCode) : valueFor(incomeMed, neighborhoodCodes[0])
+  const ovWaterBeiru = valueFor(waterNet, neighborhoodCodes[0])
+  const ovWaterPern = valueFor(waterNet, neighborhoodCodes[1])
+  const ovWaterSelected = selectedCode ? valueFor(waterNet, selectedCode) : null
+  const ovSewerSelected = selectedCode ? valueFor(sewerNet, selectedCode) : null
+  const ovLightBeiru = valueFor(urbanLight, neighborhoodCodes[0])
+  const ovLightPern = valueFor(urbanLight, neighborhoodCodes[1])
+  const ovLightSelected = selectedCode ? valueFor(urbanLight, selectedCode) : null
+
+  const indicatorDictionary = useMemo(() => {
+    const map = new Map<string, { code: string; name: string; dimension: string; classification: string; unit: string; geography: string; years: Set<number>; source: string; definition: string; limitations: string }>()
+    for (const o of d.observations) {
+      const existing = map.get(o.indicator_code)
+      if (existing) {
+        existing.years.add(o.year)
+      } else {
+        map.set(o.indicator_code, {
+          code: o.indicator_code,
+          name: o.indicator_name,
+          dimension: o.dimension,
+          classification: o.classification,
+          unit: o.unit,
+          geography: o.geography,
+          years: new Set([o.year]),
+          source: o.source,
+          definition: o.definition,
+          limitations: o.limitations,
+        })
+      }
+    }
+    return [...map.values()].map((item) => {
+      const sortedYears = [...item.years].sort((a, b) => a - b)
+      const period = sortedYears.length > 1 ? `${sortedYears[0]}–${sortedYears[sortedYears.length - 1]}` : String(sortedYears[0] ?? '—')
+      return { ...item, period }
+    })
+  }, [d.observations])
+  const dictDimensions = useMemo(() => [...new Set(indicatorDictionary.map((i) => i.dimension))].sort(), [indicatorDictionary])
+  const filteredDictionary = useMemo(() => dictDimension === 'all' ? indicatorDictionary : indicatorDictionary.filter((i) => i.dimension === dictDimension), [indicatorDictionary, dictDimension])
 
   const energySeries = useMemo(() => (data?.observations ?? []).filter((o) => o.indicator_code === 'electricity_residential_consumption' && o.territory_code === 'BA').sort((a, b) => a.year - b.year).map((o) => ({ year: o.year, consumption: o.value })), [data])
   const energyYears = energySeries.map((row) => row.year)
@@ -181,19 +234,33 @@ function App() {
       {loadError && <div className="error-banner" role="alert"><Database size={16}/> Não foi possível consultar o Supabase. {loadError}</div>}
       {data && !data.connected && <div className="preview-banner"><span className="preview-pulse"/> Visualização local com snapshot oficial. Configure Supabase para consultar os dados persistidos.</div>}
       {page === 'overview' && <>
-        <section className="page-intro"><div><div className="eyebrow intro-eyebrow">CADERNO TERRITORIAL <span>·</span> SALVADOR</div><h1>Energia, moradia<br/><em>e território.</em></h1><p>Um retrato baseado em dados públicos de dois bairros de Salvador. A leitura começa pelo que o Censo observou — e deixa explícito o que ainda precisa ser medido.</p></div><div className="intro-badge"><div className="badge-icon"><MapPinned size={20}/></div><div><strong>2 territórios</strong><span>Beiru / TN · Pernambués</span></div></div></section>
-        <div className="overview-section-title"><div><span className="section-index">01</span><h2>Uma leitura de 2022</h2></div><span className="section-meta">Fonte principal · IBGE</span></div>
+        <section className="page-intro"><div><div className="eyebrow intro-eyebrow">CADERNO TERRITORIAL <span>·</span> SALVADOR</div><h1>Energia, moradia<br/><em>e território.</em></h1><p>Um retrato baseado em dados públicos de dois bairros de Salvador. A leitura começa pelo que o Censo observou — e deixa explícito o que ainda precisa ser medido.</p></div><div className="intro-badge"><div className="badge-icon"><MapPinned size={20}/></div><div><strong>{selectedCode ? names[selectedCode] : '2 territórios'}</strong><span>{selectedCode ? `Código IBGE ${selectedCode}` : 'Beiru / TN · Pernambués'}</span></div></div></section>
+        <div className="filter-row">
+          <label htmlFor="overview-territory">Bairro</label>
+          <select id="overview-territory" value={overviewTerritory} onChange={(e) => setOverviewTerritory(e.target.value as 'all' | '2927408018' | '2927408117')}>
+            <option value="all">Todos os bairros (Beiru / TN + Pernambués)</option>
+            <option value="2927408018">Beiru / Tancredo Neves</option>
+            <option value="2927408117">Pernambués</option>
+          </select>
+          <span className="filter-year">Fonte: IBGE · Censo Demográfico 2022</span>
+        </div>
+        <div className="overview-section-title"><div><span className="section-index">01</span><h2>{selectedCode ? `Panorama de ${names[selectedCode]} (2022)` : 'Uma leitura de 2022'}</h2></div><span className="section-meta">Fonte principal · IBGE · Censo 2022</span></div>
         <section className="stat-grid">
-          <StatCard icon={UsersRound} label="População residente (soma)" value={formatMeasure(totalPopulation)} suffix="pessoas" tone="green" sub={`${formatMeasure(popBeiru)} Beiru / TN · ${formatMeasure(popPern)} Pernambués`}/>
-          <StatCard icon={House} label="Domicílios totais (soma)" value={formatMeasure(totalDwellings)} suffix="domicílios" tone="sand" sub="Agregado por bairro · Censo 2022"/>
-          <StatCard icon={Gauge} label="Maior densidade" value={formatMeasure(densest?.value ?? null)} suffix="pessoas/km²" tone="blue" sub={densest ? `${names[densest.territory_code]} · média do bairro` : 'Sem dado'}/>
-          <StatCard icon={Activity} label="Diferença populacional" value={relativeDifference(popBeiru, popPern, 'pessoas')} suffix="a mais" tone="rose" sub={popLarger ? `${names[popLarger]} tem mais residentes` : 'Sem dado'}/>
+          <StatCard icon={UsersRound} label={selectedCode ? 'População residente' : 'População residente (soma)'} value={formatMeasure(ovPop)} suffix="pessoas" tone="green" sub={selectedCode ? `Densidade: ${formatMeasure(ovDens)} pessoas/km²` : `${formatMeasure(popBeiru)} Beiru / TN · ${formatMeasure(popPern)} Pernambués`}/>
+          <StatCard icon={House} label={selectedCode ? 'Domicílios totais' : 'Domicílios totais (soma)'} value={formatMeasure(ovDwell)} suffix="domicílios" tone="sand" sub={selectedCode ? `${formatMeasure(ovRes, 'pessoas por domicílio')} moradores/domicílio ocupado` : `Maior densidade: ${densest ? `${names[densest.territory_code]} (${formatMeasure(densest.value)}/km²)` : '—'}`}/>
+          <StatCard icon={Wallet} label="Rendimento médio (resp.)" value={selectedCode ? formatMeasure(ovIncomeSelected, 'R$/mês') : `${formatMeasure(ovIncomeBeiru, 'R$/mês')} – ${formatMeasure(ovIncomePern, 'R$/mês')}`} suffix="R$/mês" tone="blue" sub={`Mediana: ${formatMeasure(ovMedianSelected, 'R$/mês')} · IBGE 2022`}/>
+          <StatCard icon={Lightbulb} label="Infraestrutura básica" value={selectedCode ? formatMeasure(ovWaterSelected, '%') : `${formatMeasure(ovLightBeiru, '%')} / ${formatMeasure(ovLightPern, '%')}`} suffix={selectedCode ? 'água rede geral' : 'ilum. pública'} tone="rose" sub={selectedCode ? `Esgoto: ${formatMeasure(ovSewerSelected, '%')} · Ilum. pública: ${formatMeasure(ovLightSelected, '%')}` : `Água rede geral: ${formatMeasure(ovWaterBeiru, '%')} / ${formatMeasure(ovWaterPern, '%')}`}/>
         </section>
         <section className="chart-grid overview-charts">
-          <ChartCard title="População residente" eyebrow="DEMOGRAFIA" note="Número de pessoas residentes em 2022; dado observado pelo IBGE."><CompareBars rows={population} title="População residente"/></ChartCard>
-          <ChartCard title="Domicílios totais" eyebrow="MORADIA" note="Total conforme categorias do agregado básico do IBGE."><CompareBars rows={dwellings} title="Domicílios totais"/></ChartCard>
-          <ChartCard title="Densidade populacional" eyebrow="FORMA URBANA" note="Indicador derivado: população residente dividida pela área oficial do bairro (pessoas/km²)."><CompareBars rows={density} title="Densidade populacional"/></ChartCard>
-          <ChartCard title="Pessoas por domicílio ocupado" eyebrow="MORADIA" note="Média publicada no agregado básico do Censo."><CompareBars rows={residents} title="Pessoas por domicílio ocupado"/></ChartCard>
+          <ChartCard title="População residente" eyebrow="DEMOGRAFIA · IBGE 2022" note="Número de pessoas residentes em 2022; dado observado pelo IBGE."><CompareBars rows={population} title="População residente" highlightCode={selectedCode}/></ChartCard>
+          <ChartCard title="Domicílios totais" eyebrow="MORADIA · IBGE 2022" note="Total conforme categorias do agregado básico do IBGE."><CompareBars rows={dwellings} title="Domicílios totais" highlightCode={selectedCode}/></ChartCard>
+          <ChartCard title="Densidade populacional" eyebrow="FORMA URBANA · IBGE 2022" note="Indicador derivado: população residente dividida pela área oficial do bairro (pessoas/km²)."><CompareBars rows={density} title="Densidade populacional" highlightCode={selectedCode}/></ChartCard>
+          <ChartCard title="Pessoas por domicílio ocupado" eyebrow="MORADIA · IBGE 2022" note="Média publicada no agregado básico do Censo."><CompareBars rows={residents} title="Pessoas por domicílio ocupado" highlightCode={selectedCode}/></ChartCard>
+        </section>
+        <div className="overview-section-title" style={{ marginTop: 18 }}><div><span className="section-index">02</span><h2>Rendimento e infraestrutura urbana</h2></div><span className="section-meta">IBGE · Rendimento e Entorno 2022</span></div>
+        <section className="chart-grid overview-charts">
+          <ChartCard title="Rendimento médio do responsável" eyebrow="ECONÔMICA · IBGE 2022" note="Rendimento nominal mensal médio dos responsáveis com rendimento (R$/mês). Não representa renda per capita."><CompareBars rows={incomeAvg} title="Rendimento médio do responsável" highlightCode={selectedCode}/></ChartCard>
+          <ChartCard title="Face do domicílio sem árvores" eyebrow="ENTORNO URBANO · IBGE 2022" note="Proporção de domicílios em face sem arborização (%). Sinaliza exposição ao calor, sem substituir medição térmica direta."><CompareBars rows={urbanNoTrees} title="Face do domicílio sem árvores" highlightCode={selectedCode}/></ChartCard>
         </section>
         <section className="insight-strip"><div className="insight-icon"><FileText size={18}/></div><div><div className="eyebrow">LEITURA COM CUIDADO</div><p>Baixa renda ou moradia densa podem apontar riscos associados, mas <strong>não comprovam pobreza energética familiar.</strong> Para medir isso diretamente seriam necessários dados sobre gasto, acesso, qualidade do serviço e conforto térmico.</p></div><button className="text-button" onClick={() => setPage('method')}>Ver metodologia <span aria-hidden="true">→</span></button></section>
       </>}
@@ -229,6 +296,30 @@ function App() {
           <SourceItem source="IBGE · Malha de bairros" detail="Limites oficiais da Bahia · GeoPackage" scope="Bairro · 2022" href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/malha_com_atributos/bairros/gpkg/UF/BA/"/>
           <SourceItem source="EPE · Anuário Estatístico 2026" detail="Tabela 4.17 · consumo e consumidores residenciais" scope={`Bahia · ${energyRange}`} href="https://www.epe.gov.br/pt/publicacoes-dados-abertos/publicacoes/anuario-estatistico-de-energia-eletrica"/>
           <SourceItem source="IPEA · Base IVS Municipal" detail="IVS geral e três dimensões · edição 2015" scope="Salvador · 2000 e 2010" href="https://www.ipea.gov.br/redeipea/images/excel/dados-ivs-municipal.zip"/>
+        </div>
+        <div className="comparison-table dictionary-table">
+          <div className="table-title dictionary-head">
+            <div><div className="eyebrow">DICIONÁRIO DE INDICADORES</div><h3>Variáveis, fórmulas, escala e limitações ({filteredDictionary.length})</h3></div>
+            <div className="dictionary-filter">
+              <label htmlFor="dict-dimension">Dimensão</label>
+              <select id="dict-dimension" value={dictDimension} onChange={(e) => setDictDimension(e.target.value)}>
+                <option value="all">Todas ({indicatorDictionary.length})</option>
+                {dictDimensions.map((dim) => <option key={dim} value={dim}>{dim}</option>)}
+              </select>
+            </div>
+          </div>
+          <table>
+            <caption className="sr-only">Dicionário completo de indicadores, fórmulas, escala geográfica e limitações</caption>
+            <thead><tr><th scope="col">Indicador</th><th scope="col">Dimensão / Tipo</th><th scope="col">Escala e período</th><th scope="col">Definição / fórmula e limitações</th></tr></thead>
+            <tbody>{filteredDictionary.map((item) => (
+              <tr key={item.code}>
+                <th scope="row"><div>{item.name}</div><code className="dict-code">{item.code} · {item.unit}</code></th>
+                <td><div className="dict-dim">{item.dimension}</div><span className={`kind ${item.classification}`}>{item.classification}</span></td>
+                <td><div>{item.geography}</div><small className="dict-period">{item.period}</small></td>
+                <td><div className="dict-def">{item.definition}</div><div className="dict-limit">Limitação: {item.limitations}</div></td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
         <div className="ivs-card"><ChartCard title="IVS do município de Salvador" eyebrow="IPEA · 2000 E 2010 · ESCALA MUNICIPAL" note="Índice publicado pelo IPEA para o município de Salvador (0 = menor vulnerabilidade, 1 = maior). Não é um valor específico dos bairros do estudo."><div className="chart-wrap ivs-chart" role="img" aria-label={`IVS de Salvador. ${ivsSeries.map((r) => `${r.year}: IVS geral ${formatMeasure(r.ivs, 'índice')}`).join('; ')}`}><ResponsiveContainer width="100%" height="100%"><LineChart data={ivsSeries} margin={{ top: 16, right: 14, left: 2, bottom: 4 }}><CartesianGrid vertical={false} stroke="#e8e8df"/><XAxis dataKey="year" tickLine={false} axisLine={false} tick={axisTick} padding={{ left: 30, right: 30 }}/><YAxis domain={[0, 1]} tickLine={false} axisLine={false} tick={axisTick} width={32}/><Tooltip formatter={(v, name) => [Number(v).toFixed(3), name]} contentStyle={tooltipStyle}/><Legend wrapperStyle={{ fontSize: 12, color: '#5f665e' }}/><Line name="IVS geral" type="linear" dataKey="ivs" stroke="#406e61" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false}/><Line name="Renda e trabalho" type="linear" dataKey="renda" stroke="#d28d42" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}/><Line name="Capital humano" type="linear" dataKey="capital" stroke="#8295a0" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}/><Line name="Infraestrutura urbana" type="linear" dataKey="infraestrutura" stroke="#ad796c" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}/></LineChart></ResponsiveContainer></div></ChartCard></div>
         <section className="methodology-note"><div className="eyebrow">COMO INTERPRETAR</div><h3>Vulnerabilidade energética não cabe em um único número.</h3><p>O dashboard não converte renda, densidade ou iluminação pública em um diagnóstico de pobreza energética. Medidas diretas exigem informações sobre acesso, interrupções, gasto relativo à renda, equipamentos, conforto térmico e estratégias de restrição do consumo.</p><p>A malha usada corresponde ao Censo 2022. Mudanças de limites ou diferenças entre a nomenclatura local e a classificação oficial podem afetar a comparação. O nome do IBGE, “Beiru / Tancredo Neves”, é mantido junto ao código territorial para rastreabilidade.</p></section>

@@ -31,3 +31,13 @@
 .preview-banner,.error-banner{font-size:12px}.page-footer{font-size:9px}.data-tag{font-size:9px}.nav-item{font-size:13px}
 @media(max-width:760px){.sidebar-backdrop{display:block;position:fixed;inset:0;background:#0f241d55;z-index:499}.stat-card{min-height:0}}
 @media(max-width:480px){.stat-sub{font-size:10px}.stat-label{font-size:11px}.method-card p{font-size:12px}.source-copy strong{font-size:11px}.source-copy span,.source-scope{font-size:10px}.page-footer{font-size:8px;flex-direction:column;gap:6px}}
+.dictionary-head{flex-wrap:wrap;gap:12px}
+.dictionary-filter{display:flex;align-items:center;gap:8px}
+.dictionary-filter label{font-size:12px;color:#777f76}
+.dictionary-filter select{appearance:none;border:1px solid #e2e5dd;border-radius:7px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237d857c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;padding:7px 28px 7px 10px;color:#425148;font-size:12px;min-width:160px}
+.dictionary-table td,.dictionary-table th[scope=row]{vertical-align:top}
+.dict-code{display:inline-block;margin-top:4px;font-size:10px;color:#7a837a;font-weight:400}
+.dict-dim{text-transform:capitalize;font-weight:600;color:#3e4f44;margin-bottom:4px}
+.dict-period{color:#7a837a;font-size:11px}
+.dict-def{color:#34463b;line-height:1.5}
+.dict-limit{margin-top:4px;font-size:11px;color:#7a837a;line-height:1.45}
