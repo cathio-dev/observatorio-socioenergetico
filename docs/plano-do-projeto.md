@@ -46,7 +46,7 @@ Integrar dados públicos do IBGE, IPEA e EPE para descrever Beiru / Tancredo Nev
 - [x] Criar schema PostgreSQL/Supabase (`supabase/schema.sql`) com RLS, view `dashboard_observations` e script de carga (`etl/load_supabase.mjs`).
 - [x] Publicar repositório no GitHub (`cathio-dev/observatorio-socioenergetico`) com fluxo `main`, `develop`, `feature/*` e pull requests revisados.
 - [x] Entregar as 5 telas obrigatórias do dashboard (incluindo seleção de bairro, rendimento/infraestrutura na Visão Geral e dicionário de indicadores na Metodologia) e o relatório analítico com as 8 respostas obrigatórias.
-- [ ] Confirmar carga sincronizada no projeto Supabase e publicar URL final na Vercel com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- [x] Confirmar carga sincronizada no projeto Supabase e publicar URL final na Vercel com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (`https://observatorio-socioenergetico.vercel.app/`).
 - [ ] Ensaiar a apresentação final seguindo `docs/roteiro-apresentacao.md`.
 
 ## Critério metodológico

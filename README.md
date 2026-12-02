@@ -2,13 +2,15 @@
 
 Dashboard público para caracterizar e comparar Beiru / Tancredo Neves e Pernambués com indicadores oficiais, preservando fonte, período e escala geográfica.
 
+**Aplicação publicada (Vercel + Supabase):** https://observatorio-socioenergetico.vercel.app/
+
 ## Situação atual
 
 - Repositório organizado em `main` e `develop`, com frentes `feature/` documentadas em [CONTRIBUTING.md](CONTRIBUTING.md).
 - Base inicial reproduzível do Censo 2022 por bairro (IBGE), IVS municipal do IPEA (2000 e 2010) e série energética estadual da EPE (2011 a 2025).
-- Catálogo de indicadores, pipeline de importação, esquema PostgreSQL/Supabase e dashboard React preparados.
-- O app identifica os registros carregados pela fonte e pelo ano; não cria valores de bairro a partir de dados estaduais.
-- Conexões com Supabase, GitHub e Vercel exigem as contas/credenciais correspondentes.
+- Catálogo de indicadores, pipeline de importação, esquema PostgreSQL/Supabase e dashboard React publicados em produção.
+- O app consulta os dados persistidos no Supabase via view `dashboard_observations` (com fallback local), identifica os registros pela fonte e pelo ano e não cria valores de bairro a partir de dados estaduais.
+- Deploy contínuo ativo na Vercel integrado à branch `main` do GitHub.
 
 ## Rodar localmente
 
